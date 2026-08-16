@@ -7,6 +7,7 @@ App Android in Flutter per addormentarsi con **rumori bianchi e suoni ambientali
 - 🎚️ **Mix di più suoni** contemporaneamente, ognuno con **volume indipendente**
 - ▶️ **Play / Pausa** globale del mix
 - 🌙 **Riproduzione in background** (foreground service): l'audio continua ad app chiusa o schermo spento, con notifica persistente
+- 🔔 **Controlli Play / Pausa dalla notifica**, con testo e pulsante che riflettono lo stato
 - 💾 **Salvataggio automatico del preset**: i suoni selezionati e i volumi vengono ricordati e ripristinati all'avvio (in pausa)
 - 🔁 Loop continui senza click (crossfade sul punto di giunzione)
 
@@ -54,7 +55,7 @@ flutter build apk --split-per-abi
 ## Architettura
 
 - **Audio**: un [`just_audio`](https://pub.dev/packages/just_audio) `AudioPlayer` per ogni suono, in `LoopMode.one`, così ogni traccia ha volume proprio e può suonare in contemporanea.
-- **Background**: [`flutter_foreground_task`](https://pub.dev/packages/flutter_foreground_task) tiene vivo il processo con una notifica `mediaPlayback` mentre i player continuano a suonare.
+- **Background**: [`flutter_foreground_task`](https://pub.dev/packages/flutter_foreground_task) tiene vivo il processo con una notifica `mediaPlayback` mentre i player continuano a suonare. I pulsanti della notifica scattano in un isolate separato (`TaskHandler`) che inoltra l'evento all'isolate principale via `sendDataToMain` → `addTaskDataCallback`.
 - **Sessione audio**: [`audio_session`](https://pub.dev/packages/audio_session) configurata come contenuto musicale.
 - **Preset**: [`shared_preferences`](https://pub.dev/packages/shared_preferences) salva suoni attivi e volumi.
 - **Stato**: `SoundscapeController` (`ChangeNotifier`); un metodo `_applyPlayback()` riconcilia ogni player con lo stato desiderato (*attivo && non in pausa*).
@@ -89,5 +90,4 @@ dart run flutter_launcher_icons
 
 - Sleep timer con fade-out
 - Preset multipli con nome
-- Controlli play/pausa nella notifica
 - Altri suoni

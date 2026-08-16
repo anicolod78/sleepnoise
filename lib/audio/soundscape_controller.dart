@@ -16,6 +16,7 @@ class SoundscapeController extends ChangeNotifier {
   static const double _defaultVolume = 0.8;
   static const String _kActiveKey = 'preset_active_tracks';
   static const String _kVolumePrefix = 'preset_volume_';
+  static const String _kToggleButtonId = 'toggle';
 
   final Map<String, AudioPlayer> _players = {};
   final Set<String> _active = {};
@@ -45,6 +46,8 @@ class SoundscapeController extends ChangeNotifier {
     await session.configure(const AudioSessionConfiguration.music());
 
     _initForegroundTask();
+    // Riceve gli eventi dei pulsanti della notifica (dall'isolate di background).
+    FlutterForegroundTask.addTaskDataCallback(_onReceiveTaskData);
     await _requestPermissions();
     await _restorePreset();
 
@@ -192,9 +195,19 @@ class SoundscapeController extends ChangeNotifier {
     }
   }
 
-  /// Allinea lo stato del foreground service alla riproduzione corrente.
+  /// Evento ricevuto dall'isolate di background (pulsanti della notifica).
+  void _onReceiveTaskData(Object data) {
+    if (data == _kToggleButtonId) {
+      togglePlayPause();
+    }
+  }
+
+  /// Allinea lo stato del foreground service alla selezione corrente.
+  /// Il service (e la notifica coi controlli) resta attivo finché c'è almeno
+  /// un suono selezionato, anche in pausa, così il pulsante Riproduci resta
+  /// disponibile dalla notifica.
   Future<void> _syncService() async {
-    final shouldRun = isPlaying;
+    final shouldRun = hasSelection;
     final running = await FlutterForegroundTask.isRunningService;
 
     if (shouldRun && !running) {
@@ -203,31 +216,73 @@ class SoundscapeController extends ChangeNotifier {
         serviceTypes: [ForegroundServiceTypes.mediaPlayback],
         notificationTitle: 'SleepNoise',
         notificationText: _notificationText(),
+        notificationButtons: _notificationButtons(),
+        callback: startCallback,
       );
     } else if (shouldRun && running) {
       await FlutterForegroundTask.updateService(
         notificationTitle: 'SleepNoise',
         notificationText: _notificationText(),
+        notificationButtons: _notificationButtons(),
       );
     } else if (!shouldRun && running) {
       await FlutterForegroundTask.stopService();
     }
   }
 
+  List<NotificationButton> _notificationButtons() => [
+        NotificationButton(
+          id: _kToggleButtonId,
+          text: isPlaying ? 'Pausa' : 'Riproduci',
+        ),
+      ];
+
   String _notificationText() {
     final names = kSoundTracks
         .where((t) => _active.contains(t.id))
         .map((t) => t.name)
         .join(' + ');
-    return names.isEmpty ? 'In riproduzione' : names;
+    final state = isPlaying ? 'In riproduzione' : 'In pausa';
+    return names.isEmpty ? state : '$state · $names';
   }
 
   @override
   void dispose() {
+    FlutterForegroundTask.removeTaskDataCallback(_onReceiveTaskData);
     for (final player in _players.values) {
       player.dispose();
     }
     FlutterForegroundTask.stopService();
     super.dispose();
+  }
+}
+
+/// Punto d'ingresso dell'isolate di background del foreground service.
+/// Deve essere una funzione top-level annotata con `@pragma('vm:entry-point')`.
+@pragma('vm:entry-point')
+void startCallback() {
+  FlutterForegroundTask.setTaskHandler(_SleepNoiseTaskHandler());
+}
+
+/// Gira nell'isolate di background: inoltra i tap dei pulsanti della notifica
+/// all'isolate principale (dove vivono i player audio).
+class _SleepNoiseTaskHandler extends TaskHandler {
+  @override
+  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
+
+  @override
+  void onRepeatEvent(DateTime timestamp) {}
+
+  @override
+  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
+
+  @override
+  void onNotificationButtonPressed(String id) {
+    FlutterForegroundTask.sendDataToMain(id);
+  }
+
+  @override
+  void onNotificationPressed() {
+    FlutterForegroundTask.launchApp();
   }
 }
