@@ -1,0 +1,10 @@
+# Modello per la firma di release.
+# 1) Copia questo file in  android/key.properties
+# 2) Compila i valori con la TUA password e il percorso della keystore.
+# NON versionare android/key.properties (è già in .gitignore).
+
+storePassword=LA_TUA_PASSWORD_STORE
+keyPassword=LA_TUA_PASSWORD_CHIAVE
+keyAlias=upload
+# Percorso ASSOLUTO alla keystore (usa le / anche su Windows):
+storeFile=C:/Users/td442/sleepnoise-upload.jks
