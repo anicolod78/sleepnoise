@@ -47,5 +47,10 @@ app.*.map.json
 # Claude Code local settings
 .claude/
 
+# Firma release Android (NON versionare mai keystore e password)
+android/key.properties
+*.jks
+*.keystore
+
 # Icona: file intermedi di anteprima generati dai tool
 assets/icon/_zoom_top.png

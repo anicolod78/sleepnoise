@@ -1,4 +1,4 @@
-package it.tndigit.sleepnoise
+package it.anicolod.sleepnoise
 
 import io.flutter.embedding.android.FlutterActivity
 
