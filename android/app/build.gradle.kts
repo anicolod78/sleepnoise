@@ -50,13 +50,15 @@ android {
 
     buildTypes {
         release {
-            // Usa la firma di release se key.properties è presente,
-            // altrimenti ripiega sulla firma di debug (per build di prova).
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Nessun ripiego silenzioso sulla chiave di debug: un APK firmato
+            // con una chiave diversa non può aggiornare quello installato.
+            if (!keystorePropertiesFile.exists()) {
+                throw GradleException(
+                    "Manca android/key.properties: senza chiave di firma la " +
+                    "release non sarebbe installabile in aggiornamento."
+                )
             }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
